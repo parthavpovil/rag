@@ -222,6 +222,35 @@ async def process_s3_document(
             "message": str(e)
         }
 
+@router.delete("/documents/{tenant_id}/all")
+async def delete_all_documents(tenant_id: str):
+    """
+    Delete ALL documents for a tenant (clear knowledge base).
+    
+    Args:
+        tenant_id: Tenant ID
+    
+    Returns:
+        Deletion status
+    """
+    print(f"Deleting ALL documents for tenant {tenant_id}")
+    
+    try:
+        deleted_count = vectordb.delete_all_documents(tenant_id)
+        
+        return {
+            "status": "success",
+            "message": f"Deleted all documents for tenant {tenant_id}",
+            "chunks_deleted": deleted_count
+        }
+    
+    except Exception as e:
+        print(f"Error deleting all documents: {e}")
+        return {
+            "status": "error",
+            "message": str(e)
+        }
+
 @router.delete("/documents/{tenant_id}/{filename}")
 async def delete_document(tenant_id: str, filename: str):
     """
@@ -247,35 +276,6 @@ async def delete_document(tenant_id: str, filename: str):
     
     except Exception as e:
         print(f"Error deleting document: {e}")
-        return {
-            "status": "error",
-            "message": str(e)
-        }
-
-@router.delete("/documents/{tenant_id}/all")
-async def delete_all_documents(tenant_id: str):
-    """
-    Delete ALL documents for a tenant (clear knowledge base).
-    
-    Args:
-        tenant_id: Tenant ID
-    
-    Returns:
-        Deletion status
-    """
-    print(f"Deleting ALL documents for tenant {tenant_id}")
-    
-    try:
-        deleted_count = vectordb.delete_all_documents(tenant_id)
-        
-        return {
-            "status": "success",
-            "message": f"Deleted all documents for tenant {tenant_id}",
-            "chunks_deleted": deleted_count
-        }
-    
-    except Exception as e:
-        print(f"Error deleting all documents: {e}")
         return {
             "status": "error",
             "message": str(e)
