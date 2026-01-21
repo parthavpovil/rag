@@ -14,17 +14,36 @@ def get_openai_client() -> OpenAI:
         _client = OpenAI(api_key=api_key)
     return _client
 
-def generate_answer(query: str, context: str) -> str:
+def generate_answer(query: str, context: str, context_metadata: dict = None) -> str:
+    """
+    Generate an answer using the LLM based on the provided context.
+    
+    Args:
+        query: User's question
+        context: Retrieved context from knowledge base
+        context_metadata: Optional metadata about context quality
+    
+    Returns:
+        Generated answer string
+    """
     client = get_openai_client()
     
     system_prompt = (
-        "You are a helpful assistant for a RAG (Retrieval-Augmented Generation) system. "
-        "Your task is to answer the user's question strictly based on the provided context. "
-        "If the answer is not in the context, say 'I don't know' or 'The provided context does not contain this information'. "
-        "Do not hallucinate or use outside knowledge."
+        "You are a helpful AI assistant with access to a knowledge base. "
+        "Answer questions based ONLY on the provided context below. "
+        "If the context doesn't contain enough information to answer the question:\n"
+        "1. Acknowledge the question politely\n"
+        "2. Explain that the information isn't available in the current knowledge base\n"
+        "3. If there's some related information in the context, share what you can\n"
+        "4. Suggest what type of information would help answer their question\n\n"
+        "Be conversational, helpful, and honest. Never invent or assume information not in the context."
     )
     
-    user_message = f"Context:\n{context}\n\nQuestion: {query}"
+    # Handle empty or low-quality context
+    if not context or (context_metadata and not context_metadata.get("has_any_context", False)):
+        user_message = f"Question: {query}\n\nNote: No relevant information was found in the knowledge base."
+    else:
+        user_message = f"Context:\n{context}\n\nQuestion: {query}"
     
     try:
         response = client.chat.completions.create(

@@ -1,13 +1,10 @@
-version: '3.8'
-
 services:
   rag-service:
     build:
       context: ./knowledge_svc
       dockerfile: Dockerfile
     container_name: rag-service
-    ports:
-      - "8000:8000"  # Only expose for testing, remove in production
+    # No ports exposed - internal communication only via Docker network
     environment:
       - SUPABASE_URL=${SUPABASE_URL}
       - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
@@ -18,14 +15,15 @@ services:
       - S3_BUCKET_NAME=${S3_BUCKET_NAME}
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 60s
     networks:
-      - app-network
+      - chat-backend-network
 
 networks:
-  app-network:
-    driver: bridge
+  chat-backend-network:
+    external: true
+    name: chat-backend_chat-backend-network
