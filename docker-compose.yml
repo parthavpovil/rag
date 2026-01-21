@@ -4,7 +4,7 @@ services:
       context: ./knowledge_svc
       dockerfile: Dockerfile
     container_name: rag-service
-    # No ports exposed - internal communication only
+    # No ports exposed - internal communication only via Docker network
     environment:
       - SUPABASE_URL=${SUPABASE_URL}
       - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
@@ -15,7 +15,7 @@ services:
       - S3_BUCKET_NAME=${S3_BUCKET_NAME}
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
       timeout: 10s
       retries: 3

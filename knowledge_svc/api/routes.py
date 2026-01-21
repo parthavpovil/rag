@@ -143,11 +143,13 @@ async def query_knowledge(request: QueryRequest):
     # 2. Search Vector DB
     results = vectordb.search(request.tenant_id, query_vector)
     
-    # 3. Build Context
-    context = context_builder.build_context(results)
+    # 3. Build Context with quality filtering
+    context, context_metadata = context_builder.build_context(results)
     
-    # 4. Generate Answer
-    answer = llm.generate_answer(request.query, context)
+    print(f"Context metadata: {context_metadata}")
+    
+    # 4. Generate Answer with context metadata
+    answer = llm.generate_answer(request.query, context, context_metadata)
     
     return QueryResponse(
         status="success", 
@@ -178,7 +180,7 @@ async def process_s3_document(
     
     try:
         # Import S3 client
-        from ..services import s3_client
+        from services import s3_client
         
         # Download from S3
         file_bytes = s3_client.download_from_s3(s3_bucket, s3_key)
@@ -314,8 +316,8 @@ async def debug_chunk(text: str, chunk_size: int = 1000, overlap: int = 200):
 
 @router.post("/debug/build-context")
 async def debug_build_context(chunks: list[dict]):
-    context = context_builder.build_context(chunks)
-    return {"status": "ok", "context": context}
+    context, metadata = context_builder.build_context(chunks)
+    return {"status": "ok", "context": context, "metadata": metadata}
 
 
 
